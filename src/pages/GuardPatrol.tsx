@@ -1,232 +1,236 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { Scanner } from '@yudiel/react-qr-scanner';
+import type { IScannerError } from '@yudiel/react-qr-scanner';
+import { CameraOff, CheckCircle, Circle, Info, Loader2, Lock, XCircle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { CheckCircle, XCircle, ArrowLeft, Lock, Loader2, ListTodo } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import GuardShell, { GuardButton, GuardLoading, GuardOffline } from '../components/guard/GuardShell';
+import { getActiveGuard, getActiveSite, getPosition, getRoundScans, saveRoundScans } from '../lib/guard';
+import type { Guard, GuardSite } from '../lib/guard';
 
 export default function GuardPatrol() {
-    const [scanStatus, setScanStatus] = useState<'idle' | 'processing' | 'success' | 'error'>('idle');
-    const [message, setMessage] = useState('Point camera at the QR code');
-    const [isClockedIn, setIsClockedIn] = useState<boolean | null>(null);
+    const [guard] = useState(getActiveGuard);
+    const [site] = useState(getActiveSite);
+    if (!guard || !site) return <Navigate to="/guard" replace />;
+    return <Patrol guard={guard} site={site} />;
+}
 
-    // --- NEW: TOUR MANAGEMENT STATE ---
-    const [assignedCheckpoints, setAssignedCheckpoints] = useState<any[]>([]);
+interface Checkpoint {
+    id: string;
+    name: string;
+    site_id: string;
+}
+
+type ScanResult = { kind: 'saving' | 'success' | 'info' | 'error'; title: string; detail?: string };
+
+const RESULT_STYLES = {
+    saving: { icon: Loader2, color: 'bg-slate-900/90' },
+    success: { icon: CheckCircle, color: 'bg-green-800' },
+    info: { icon: Info, color: 'bg-slate-700' },
+    error: { icon: XCircle, color: 'bg-red-800' },
+};
+
+// The library's defaults demand at least 640x640, which fails on basic phones
+const CAMERA_CONSTRAINTS: MediaTrackConstraints = {
+    facingMode: 'environment',
+    width: { ideal: 720 },
+    height: { ideal: 720 },
+};
+
+const CAMERA_ERRORS: Partial<Record<IScannerError['kind'], string>> = {
+    'permission-denied': 'Camera is blocked. Allow the camera for this page in your phone settings.',
+    'in-use': 'Another app is using the camera. Close it and try again.',
+    'no-camera': 'No camera was found on this phone.',
+};
+
+function Patrol({ guard, site }: { guard: Guard; site: GuardSite }) {
+    const [state, setState] = useState<'loading' | 'offline' | 'locked' | 'ready'>('loading');
+    const [shiftId, setShiftId] = useState('');
+    const [checkpoints, setCheckpoints] = useState<Checkpoint[]>([]);
     const [scannedIds, setScannedIds] = useState<string[]>([]);
-    const [roundComplete, setRoundComplete] = useState(false);
-
+    const [result, setResult] = useState<ScanResult | null>(null);
+    const [cameraError, setCameraError] = useState('');
+    const busy = useRef(false); // blocks a second scan before React re-renders
+    const resumeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
     const navigate = useNavigate();
 
-    const activeGuard = JSON.parse(localStorage.getItem('active_guard') || '{}');
-    const activeSite = JSON.parse(localStorage.getItem('active_site') || '{}');
-    const GUARD_ID = activeGuard.id;
-    const SITE_ID = activeSite.id;
+    const load = useCallback(async () => {
+        setState('loading');
+        const { data: attendance, error: attendanceError } = await supabase
+            .from('attendance_logs')
+            .select('id')
+            .eq('guard_id', guard.id)
+            .eq('site_id', site.id)
+            .eq('status', 'clocked_in')
+            .limit(1);
+        if (attendanceError) return setState('offline');
+        if (attendance.length === 0) return setState('locked');
+
+        const { data: assignments, error: assignmentsError } = await supabase
+            .from('checkpoint_assignments')
+            .select('checkpoints(id, name, site_id)')
+            .eq('guard_id', guard.id);
+        if (assignmentsError) return setState('offline');
+
+        const assigned: Checkpoint[] = (assignments as any[])
+            .map(row => row.checkpoints)
+            .filter(cp => cp?.site_id === site.id);
+        setCheckpoints(assigned);
+        setShiftId(attendance[0].id);
+        setScannedIds(getRoundScans(attendance[0].id).filter(id => assigned.some(cp => cp.id === id)));
+        setState('ready');
+    }, [guard.id, site.id]);
 
     useEffect(() => {
-        if (!GUARD_ID || !SITE_ID) {
-            setIsClockedIn(false);
-            setMessage('Session expired. Please log in again.');
-            return;
-        }
-        verifyActiveShiftAndFetchTour();
-    }, []);
+        load();
+        return () => clearTimeout(resumeTimer.current);
+    }, [load]);
 
-    const verifyActiveShiftAndFetchTour = async () => {
+    const updateRound = (ids: string[]) => {
+        setScannedIds(ids);
+        saveRoundScans(shiftId, ids);
+    };
+
+    const showResult = (next: ScanResult) => {
+        setResult(next);
+        navigator.vibrate?.(next.kind === 'success' ? 200 : [100, 80, 100]);
+        resumeTimer.current = setTimeout(() => {
+            setResult(null);
+            busy.current = false;
+        }, next.kind === 'success' ? 2000 : 3500);
+    };
+
+    const handleScan = async (code: string) => {
+        if (busy.current) return;
+        busy.current = true;
+
+        const checkpoint = checkpoints.find(cp => cp.id === code);
+        if (!checkpoint) {
+            return showResult({ kind: 'error', title: 'Wrong QR code', detail: 'This checkpoint is not on your list.' });
+        }
+        if (scannedIds.includes(code)) {
+            return showResult({ kind: 'info', title: 'Already scanned', detail: 'Go to the next checkpoint.' });
+        }
+
+        setResult({ kind: 'saving', title: 'Saving', detail: checkpoint.name });
+
+        let position: GeolocationPosition;
         try {
-            // 1. Check if clocked in
-            const { data: attendance } = await supabase
-                .from('attendance_logs')
-                .select('*')
-                .eq('guard_id', GUARD_ID)
-                .eq('site_id', SITE_ID)
-                .eq('status', 'clocked_in')
-                .limit(1);
-
-            if (attendance && attendance.length > 0) {
-                setIsClockedIn(true);
-
-                // 2. Fetch Checkpoints assigned to THIS specific guard
-                const { data: assignments } = await supabase
-                    .from('checkpoint_assignments')
-                    .select('checkpoints(*)')
-                    .eq('guard_id', GUARD_ID);
-
-                if (assignments) {
-                    // Filter to make sure we only grab checkpoints for the CURRENT site
-                    const cps = assignments
-                        .map((a: any) => a.checkpoints)
-                        .filter((cp: any) => cp.site_id === SITE_ID);
-                    setAssignedCheckpoints(cps);
-                }
-            } else {
-                setIsClockedIn(false);
-                setMessage('Access Denied: You must be Clocked-In.');
-            }
+            position = await getPosition();
         } catch (err) {
-            setIsClockedIn(false);
-            setMessage('Database error.');
+            return showResult({ kind: 'error', title: 'Not saved', detail: (err as Error).message });
         }
+
+        const { error } = await supabase.from('patrol_logs').insert([{
+            checkpoint_id: code,
+            guard_id: guard.id,
+            lat: position.coords.latitude,
+            lng: position.coords.longitude,
+            status: 'success',
+        }]);
+        if (error) {
+            return showResult({ kind: 'error', title: 'Not saved', detail: 'Check your internet and scan again.' });
+        }
+
+        updateRound([...scannedIds, code]);
+        showResult({ kind: 'success', title: 'Saved', detail: checkpoint.name });
     };
 
-    const handleScan = async (scannedText: string) => {
-        if (scanStatus === 'processing' || scanStatus === 'success' || roundComplete) return;
-
-        // Prevent scanning if this QR is not in their assigned list
-        const isValidQR = assignedCheckpoints.some(cp => cp.id === scannedText);
-        if (!isValidQR) {
-            setScanStatus('error');
-            setMessage('Error: This checkpoint is not assigned to you.');
-            setTimeout(() => setScanStatus('idle'), 3000);
-            return;
-        }
-
-        // Prevent double scanning the same QR in one round
-        if (scannedIds.includes(scannedText)) {
-            setScanStatus('error');
-            setMessage('You already scanned this checkpoint for this round!');
-            setTimeout(() => setScanStatus('idle'), 3000);
-            return;
-        }
-
-        setScanStatus('processing');
-        setMessage('Verifying checkpoint...');
-
-        if ('geolocation' in navigator) {
-            navigator.geolocation.getCurrentPosition(
-                async (position) => {
-                    try {
-                        // Save to database
-                        await supabase.from('patrol_logs').insert([{
-                            checkpoint_id: scannedText,
-                            guard_id: GUARD_ID,
-                            lat: position.coords.latitude,
-                            lng: position.coords.longitude,
-                            status: 'success'
-                        }]);
-
-                        // Update local state
-                        const newScannedIds = [...scannedIds, scannedText];
-                        setScannedIds(newScannedIds);
-
-                        setScanStatus('success');
-
-                        // Check if Round is Complete
-                        if (newScannedIds.length === assignedCheckpoints.length) {
-                            setRoundComplete(true);
-                            setMessage('ALL CHECKPOINTS SCANNED! ROUND COMPLETE.');
-                        } else {
-                            setMessage('Verified! Scan next checkpoint.');
-                            setTimeout(() => setScanStatus('idle'), 3000);
-                        }
-
-                    } catch (err: any) {
-                        setScanStatus('error');
-                        setMessage('Database error during scan.');
-                        setTimeout(() => setScanStatus('idle'), 3000);
-                    }
-                },
-                () => {
-                    setScanStatus('error');
-                    setMessage('GPS Error: Please enable location services.');
-                    setTimeout(() => setScanStatus('idle'), 3000);
-                },
-                { enableHighAccuracy: true }
-            );
-        }
-    };
-
-    const startNewRound = () => {
-        setScannedIds([]);
-        setRoundComplete(false);
-        setScanStatus('idle');
-        setMessage('Point camera at the QR code');
-    };
+    const doneCount = scannedIds.length;
+    const roundComplete = checkpoints.length > 0 && doneCount === checkpoints.length;
+    const ResultIcon = result && RESULT_STYLES[result.kind].icon;
 
     return (
-        <div className="min-h-screen bg-gray-900 flex flex-col items-center justify-center p-4">
-            <div className="w-full max-w-md bg-gray-800 rounded-3xl overflow-hidden shadow-2xl border border-gray-700">
-
-                {/* Header */}
-                <div className="bg-ees-navy p-4 text-center border-b border-gray-700 relative">
-                    <button onClick={() => navigate('/guard')} className="absolute top-4 left-4 text-gray-400 hover:text-white transition">
-                        <ArrowLeft className="h-6 w-6" />
-                    </button>
-                    <h2 className="text-xl font-bold text-white tracking-wider">PATROL ROUND</h2>
+        <GuardShell
+            title="Patrol"
+            subtitle={site.name}
+            footer={state === 'locked' ? (
+                <GuardButton onClick={() => navigate('/guard/clock-in')}>Go to attendance</GuardButton>
+            ) : state === 'ready' && roundComplete ? (
+                <GuardButton onClick={() => updateRound([])}>Start next round</GuardButton>
+            ) : undefined}
+        >
+            {state === 'loading' ? <GuardLoading label="Loading checkpoints" /> : state === 'offline' ? <GuardOffline onRetry={load} /> : state === 'locked' ? (
+                <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
+                    <Lock className="h-14 w-14 text-slate-400" aria-hidden="true" />
+                    <div>
+                        <p className="text-2xl font-bold">Clock in first</p>
+                        <p className="mt-1 text-lg text-slate-300">Patrol opens after you start your shift.</p>
+                    </div>
                 </div>
+            ) : checkpoints.length === 0 ? (
+                <div className="flex h-full flex-col items-center justify-center gap-1 text-center">
+                    <p className="text-2xl font-bold">No checkpoints assigned</p>
+                    <p className="text-lg text-slate-300">Ask your supervisor to add checkpoints for you.</p>
+                </div>
+            ) : (
+                <div className="space-y-4">
+                    <div>
+                        <p className="text-xl font-bold">{doneCount} of {checkpoints.length} checkpoints done</p>
+                        <div
+                            role="progressbar"
+                            aria-label="Patrol round"
+                            aria-valuenow={doneCount}
+                            aria-valuemin={0}
+                            aria-valuemax={checkpoints.length}
+                            className="mt-2 h-3 overflow-hidden rounded-full bg-slate-700"
+                        >
+                            <div className="h-full rounded-full bg-green-500 transition-[width]" style={{ width: `${(doneCount / checkpoints.length) * 100}%` }} />
+                        </div>
+                    </div>
 
-                {/* SCANNER AREA */}
-                <div className="relative aspect-square bg-black flex flex-col items-center justify-center border-b border-gray-700">
-                    {isClockedIn === null ? (
-                        <Loader2 className="h-12 w-12 text-gray-500 animate-spin" />
-                    ) : isClockedIn === false ? (
-                        <div className="flex flex-col items-center p-6 text-center">
-                            <Lock className="h-16 w-16 text-gray-400 mb-4" />
-                            <p className="text-xl font-bold text-white mb-2">Scanner Locked</p>
-                            <button onClick={() => navigate('/guard')} className="mt-6 bg-ees-red text-white px-6 py-3 rounded-xl font-bold">Go to Menu</button>
+                    {roundComplete ? (
+                        <div role="status" className="flex flex-col items-center gap-3 rounded-2xl bg-green-800 p-8 text-center">
+                            <CheckCircle className="h-20 w-20" aria-hidden="true" />
+                            <p className="text-2xl font-bold">Round complete</p>
+                            <p className="text-lg">All checkpoints are saved.</p>
                         </div>
-                    ) : roundComplete ? (
-                        <div className="flex flex-col items-center animate-fade-in-up text-center p-6 bg-green-900/20 w-full h-full justify-center">
-                            <CheckCircle className="h-24 w-24 mb-4 text-green-500" />
-                            <p className="text-2xl font-black text-white uppercase tracking-widest">Round Complete</p>
-                            <p className="text-gray-400 text-sm mt-2">All assigned checkpoints secured.</p>
-                            <button onClick={startNewRound} className="mt-8 bg-green-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-green-700 w-full">Start Next Round</button>
-                        </div>
-                    ) : scanStatus === 'idle' || scanStatus === 'processing' ? (
-                        <>
-                            {scanStatus === 'processing' && (
-                                <div className="absolute inset-0 z-10 bg-black/50 backdrop-blur-sm flex flex-col items-center justify-center text-white">
-                                    <Loader2 className="h-12 w-12 text-ees-red animate-spin mb-2" />
-                                    <p className="font-bold tracking-widest uppercase text-sm">Verifying</p>
-                                </div>
-                            )}
-                            <Scanner onScan={(res) => handleScan(res[0].rawValue)} scanDelay={1000} />
-                        </>
-                    ) : scanStatus === 'success' ? (
-                        <div className="flex flex-col items-center animate-fade-in-up text-green-500">
-                            <CheckCircle className="h-24 w-24 mb-4" />
-                            <p className="text-xl font-bold text-white">Verified</p>
+                    ) : cameraError ? (
+                        <div role="alert" className="flex flex-col items-center gap-4 rounded-2xl bg-slate-800 p-6 text-center">
+                            <CameraOff className="h-12 w-12 text-amber-400" aria-hidden="true" />
+                            <p className="text-lg">{cameraError}</p>
+                            <GuardButton onClick={() => setCameraError('')}>Try again</GuardButton>
                         </div>
                     ) : (
-                        <div className="flex flex-col items-center animate-fade-in-up text-red-500 p-4 text-center">
-                            <XCircle className="h-24 w-24 mb-4" />
-                            <p className="text-xl font-bold text-white">Scan Failed</p>
+                        <div>
+                            <div className="relative mx-auto aspect-square w-full max-w-[45dvh] overflow-hidden rounded-2xl bg-black">
+                                <Scanner
+                                    onScan={codes => { if (codes[0]) handleScan(codes[0].rawValue); }}
+                                    onError={err => setCameraError(CAMERA_ERRORS[err.kind] || 'The camera did not start. Try again.')}
+                                    constraints={CAMERA_CONSTRAINTS}
+                                    startTimeoutMs={10000}
+                                    formats={['qr_code']}
+                                    allowMultiple
+                                    scanDelay={1000}
+                                />
+                                {result && ResultIcon && (
+                                    <div role="status" className={`absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 p-4 text-center ${RESULT_STYLES[result.kind].color}`}>
+                                        <ResultIcon className={`h-16 w-16 ${result.kind === 'saving' ? 'animate-spin' : ''}`} aria-hidden="true" />
+                                        <p className="text-2xl font-bold">{result.title}</p>
+                                        {result.detail && <p className="text-lg">{result.detail}</p>}
+                                    </div>
+                                )}
+                            </div>
+                            <p className="mt-3 text-center text-lg text-slate-300">Point the camera at the checkpoint QR code</p>
                         </div>
                     )}
+
+                    <ul className="space-y-2" aria-label="Your checkpoints">
+                        {checkpoints.map(cp => {
+                            const done = scannedIds.includes(cp.id);
+                            return (
+                                <li key={cp.id} className="flex min-h-14 items-center gap-3 rounded-xl bg-slate-800 px-4 py-3">
+                                    {done
+                                        ? <CheckCircle className="h-6 w-6 shrink-0 text-green-400" aria-hidden="true" />
+                                        : <Circle className="h-6 w-6 shrink-0 text-slate-400" aria-hidden="true" />}
+                                    <span className="min-w-0 flex-1 break-words text-lg font-semibold">{cp.name}</span>
+                                    <span className={done ? 'text-green-400' : 'text-slate-300'}>{done ? 'Done' : 'To scan'}</span>
+                                </li>
+                            );
+                        })}
+                    </ul>
                 </div>
-
-                {/* --- NEW: THE TO-DO LIST (CHECKLIST) --- */}
-                {isClockedIn && (
-                    <div className="p-4 bg-gray-800 border-b border-gray-700">
-                        <div className="flex justify-between items-center mb-3">
-                            <h3 className="text-white font-bold flex items-center gap-2 text-sm"><ListTodo className="h-4 w-4 text-ees-red" /> Assigned Checkpoints</h3>
-                            <span className="text-xs font-bold text-gray-400 bg-gray-700 px-2 py-1 rounded">{scannedIds.length} / {assignedCheckpoints.length} Scanned</span>
-                        </div>
-
-                        {assignedCheckpoints.length === 0 ? (
-                            <p className="text-xs text-orange-400 text-center py-2">No checkpoints assigned to you for this site.</p>
-                        ) : (
-                            <div className="space-y-2 max-h-[150px] overflow-y-auto">
-                                {assignedCheckpoints.map(cp => {
-                                    const isScanned = scannedIds.includes(cp.id);
-                                    return (
-                                        <div key={cp.id} className={`flex items-center justify-between p-2 rounded border ${isScanned ? 'bg-green-900/20 border-green-800' : 'bg-gray-700 border-gray-600'}`}>
-                                            <span className={`text-sm font-semibold ${isScanned ? 'text-green-400 line-through' : 'text-gray-200'}`}>{cp.name}</span>
-                                            {isScanned ? <CheckCircle className="h-4 w-4 text-green-500" /> : <div className="h-4 w-4 rounded-full border-2 border-gray-500" />}
-                                        </div>
-                                    )
-                                })}
-                            </div>
-                        )}
-                    </div>
-                )}
-
-                {/* Message Footer */}
-                <div className="p-4 text-center bg-gray-900">
-                    <p className={`text-sm font-bold tracking-wide ${scanStatus === 'success' || roundComplete ? 'text-green-400' : scanStatus === 'error' ? 'text-red-400' : 'text-gray-300'}`}>
-                        {message}
-                    </p>
-                </div>
-
-            </div>
-        </div>
+            )}
+        </GuardShell>
     );
 }
