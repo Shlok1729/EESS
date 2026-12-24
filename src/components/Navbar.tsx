@@ -1,112 +1,106 @@
-import { useState } from 'react';
-import { Menu, X } from 'lucide-react';
-import { Link, useLocation } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Menu, Phone, X } from 'lucide-react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { ButtonLink } from './site/ui';
+import { PHONE } from '../lib/site';
+
+const LINKS = [
+  { name: 'Home', path: '/' },
+  { name: 'About', path: '/about' },
+  { name: 'Services', path: '/services' },
+  { name: 'Clients', path: '/clients' },
+  { name: 'Gallery', path: '/gallery' },
+  { name: 'Contact', path: '/contact' },
+];
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
 
-  const links = [
-    { name: 'Home', path: '/' },
-    { name: 'About Us', path: '/about' },
-    { name: 'Our Services', path: '/services' },
-    { name: 'Our Clients', path: '/clients' },
-    { name: 'Gallery', path: '/gallery' },
-    { name: 'Contact Us', path: '/contact' }
-  ];
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => setIsOpen(false), [location.pathname]);
+
+  useEffect(() => {
+    document.body.style.overflow = isOpen ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
+  }, [isOpen]);
 
   return (
-    <nav className="fixed w-full bg-white/90 backdrop-blur-md z-50 shadow-sm transition-all duration-300">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-4">
-        <div className="flex justify-between h-20 items-center">
-          {/* Logo */}
-          <Link to="/" className="flex items-center gap-3 cursor-pointer">
-            <img src="/logo.png" alt="Eagle Eye Security Services Logo" className="h-12 w-auto object-contain" />
-            <div className="flex flex-col">
-              <span className="font-extrabold text-2xl tracking-tight text-ees-navy leading-none">EAGLE EYE</span>
-              <span className="text-[0.65rem] font-bold tracking-[0.2em] text-ees-red uppercase mt-1">Security Services</span>
-            </div>
-          </Link>
+    <header className={`fixed inset-x-0 top-0 z-50 border-b transition-colors ${scrolled || isOpen ? 'border-white/10 bg-navy/95 backdrop-blur' : 'border-transparent bg-navy'}`}>
+      <nav aria-label="Main" className="mx-auto flex h-20 max-w-7xl items-center gap-6 px-5 sm:px-8">
+        <Link to="/" className="flex shrink-0 items-center gap-3" aria-label="Eagle Eye Security Services, home">
+          <span className="flex h-11 w-11 items-center justify-center rounded-md bg-white p-0.5 sm:h-12 sm:w-12">
+            <img src="/logo.png" alt="" className="h-full w-full object-contain" />
+          </span>
+          <span className="leading-tight">
+            <span className="block font-display text-base font-extrabold tracking-wide text-white">EAGLE EYE</span>
+            <span className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-white/60">Security Services</span>
+          </span>
+        </Link>
 
-          {/* Desktop Nav */}
-          <div className="hidden md:flex items-center space-x-8">
-            {links.map((link) => (
-              <Link
-                key={link.name}
-                to={link.path}
-                className={`font-medium transition-colors text-sm uppercase tracking-wider ${location.pathname === link.path ? 'text-ees-red' : 'text-ees-navy hover:text-ees-red'
-                  }`}
-              >
-                {link.name}
-              </Link>
-            ))}
-          </div>
-
-          {/* CTA */}
-          {/* CTA & Client Login */}
-          <div className="hidden md:flex items-center gap-4">
-
-            <Link
-              to="/contact"
-              className="bg-ees-red hover:bg-red-700 text-white px-6 py-2.5 rounded-md font-semibold transition-all transform hover:scale-105 shadow-md hover:shadow-lg"
+        <div className="ml-auto hidden items-center gap-8 lg:flex">
+          {LINKS.map(link => (
+            <NavLink
+              key={link.path}
+              to={link.path}
+              end
+              className={({ isActive }) => `relative py-2 text-[15px] font-medium transition-colors after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:bg-gold after:transition-transform ${isActive ? 'text-white after:scale-x-100' : 'text-white/65 after:scale-x-0 hover:text-white'}`}
             >
-              Get a Free Quote
-            </Link>
-            <Link
-              to="/client/login"
-              className="border-2 border-ees-navy text-ees-navy hover:bg-ees-navy hover:text-white px-5 py-2 rounded-md font-semibold transition-all shadow-sm flex items-center gap-2"
-            >
-              Client Login
-            </Link>
-          </div>
-
-          {/* Mobile menu button */}
-          <div className="md:hidden flex items-center">
-            <button
-              onClick={() => setIsOpen(!isOpen)}
-              className="text-ees-navy hover:text-ees-red focus:outline-none"
-            >
-              {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-            </button>
-          </div>
+              {link.name}
+            </NavLink>
+          ))}
         </div>
-      </div>
 
-      {/* Mobile Nav */}
+        <div className="ml-auto hidden items-center gap-5 lg:ml-4 lg:flex">
+          <Link to="/client/login" className="text-[15px] font-medium text-white/65 transition-colors hover:text-white">Client login</Link>
+          <ButtonLink to="/contact" variant="gold">Get a quote</ButtonLink>
+        </div>
+
+        <div className="ml-auto flex items-center gap-2 lg:hidden">
+          <a href={`tel:${PHONE.replace(/-/g, '')}`} aria-label="Call us" className="flex h-11 w-11 items-center justify-center rounded-md border border-white/20 text-white">
+            <Phone className="h-5 w-5" />
+          </a>
+          <button
+            onClick={() => setIsOpen(!isOpen)}
+            className="flex h-11 w-11 items-center justify-center rounded-md border border-white/20 text-white"
+            aria-expanded={isOpen}
+            aria-controls="mobile-menu"
+            aria-label={isOpen ? 'Close menu' : 'Open menu'}
+          >
+            {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
+      </nav>
+
       {isOpen && (
-        <div className="md:hidden bg-white border-t border-gray-100">
-          <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
-            {links.map((link) => (
-              <Link
-                key={link.name}
-                to={link.path}
-                className={`block px-3 py-2 text-base font-medium rounded-md ${location.pathname === link.path ? 'text-ees-red bg-gray-50' : 'text-ees-navy hover:text-ees-red hover:bg-gray-50'
-                  }`}
-                onClick={() => setIsOpen(false)}
-              >
-                {link.name}
-              </Link>
+        <div id="mobile-menu" className="h-[calc(100dvh-5rem)] overflow-y-auto border-t border-white/10 bg-navy px-5 pb-8 lg:hidden">
+          <ul className="divide-y divide-white/10">
+            {LINKS.map(link => (
+              <li key={link.path}>
+                <NavLink
+                  to={link.path}
+                  end
+                  className={({ isActive }) => `block py-4 font-display text-2xl font-bold ${isActive ? 'text-gold' : 'text-white'}`}
+                >
+                  {link.name}
+                </NavLink>
+              </li>
             ))}
-            <div className="px-3 py-4 space-y-3 border-t border-gray-100 mt-2 gap-3">
-              <Link
-                to="/client/login"
-                onClick={() => setIsOpen(false)}
-                className="block w-full border-2 border-ees-navy text-ees-navy hover:bg-gray-50 px-4 py-2 rounded-md font-semibold text-center transition-colors"
-              >
-                Client Login
-              </Link>
-              <Link
-                to="/contact"
-                onClick={() => setIsOpen(false)}
-                className="block w-full bg-ees-red text-white hover:bg-red-700 px-4 py-2 rounded-md font-semibold text-center transition-colors"
-              >
-                Get a Free Quote
-              </Link>
-            </div>
+          </ul>
+          <div className="mt-6 grid gap-3">
+            <ButtonLink to="/contact" variant="gold">Request a free quote</ButtonLink>
+            <ButtonLink to="/client/login" variant="outline-light">Client login</ButtonLink>
           </div>
         </div>
       )}
-    </nav>
+    </header>
   );
 };
 

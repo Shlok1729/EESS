@@ -1,209 +1,189 @@
-import { Shield, ChevronRight, Sparkles, UserCheck, Search, QrCode, MapPin } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { ArrowRight, Check, MapPin, PhoneCall, QrCode, Smartphone } from 'lucide-react';
+import Reveal from '../components/site/Reveal';
 import TestimonialsCarousel from '../components/Testimonials';
+import { ButtonLink, CtaBand, Kicker, SectionHeading } from '../components/site/ui';
+import { CLIENTS } from '../lib/site';
+
+const SERVICES = [
+  { id: 'guarding-services', title: 'Guarding', text: 'Trained and ex-military guards for factories, offices, hospitals and homes.', image: 'https://res.cloudinary.com/dhqqj1ehx/image/upload/v1782734999/887168c8-0619-4c26-8642-b8d20aefb6fe.png' },
+  { id: 'housekeeping-ifm', title: 'Housekeeping & IFM', text: 'Facility teams that keep your premises clean and running, every day.', image: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=900&q=80' },
+  { id: 'bouncers-event-security', title: 'Events & bouncers', text: 'Crowd control, entry management and VIP protection for any event size.', image: 'https://res.cloudinary.com/dhqqj1ehx/image/upload/v1782735284/e741d607-37bf-4a2c-98ff-b2715576d99e.png' },
+  { id: 'investigation', title: 'Investigation', text: 'Discreet background checks, pre-employment vetting and corporate audits.', image: 'https://images.unsplash.com/photo-1550565118-3a14e8d0386f?auto=format&fit=crop&w=900&q=80' },
+];
+
+const FEATURES = [
+  { icon: QrCode, title: 'QR-verified patrols', text: 'Guards scan checkpoints placed across your site on every round. Paper registers can be faked. Scans cannot.' },
+  { icon: MapPin, title: 'Geo-fenced attendance', text: 'A guard can only clock in from inside your site boundary, with a live selfie. No proxies.' },
+  { icon: PhoneCall, title: 'Automatic wake-up calls', text: 'If a night round runs late, the system phones the guard and records whether they answered.' },
+  { icon: Smartphone, title: 'Your own client portal', text: 'See who is on duty and every patrol scan, live, from your phone.' },
+];
+
+const PROCESS = [
+  { title: 'Site survey', text: 'We walk your premises, find the weak points and plan guard posts and checkpoints.' },
+  { title: 'Vetted deployment', text: 'Verified, uniformed personnel are assigned to your site and shifts.' },
+  { title: 'Tracked every shift', text: 'Attendance, patrols and wake-up checks run on our platform around the clock.' },
+  { title: 'Monthly reporting', text: 'Clear records of attendance and patrols, ready whenever you need them.' },
+];
+
+const FACTS = [
+  { value: '24/7', label: 'Command desk in Moradabad' },
+  { value: '100%', label: 'Shifts GPS and selfie verified' },
+  { value: '4', label: 'Service lines under one contract' },
+  { value: '6+', label: 'Flagship organisations served' },
+];
 
 const Home = () => {
   return (
     <>
-      <section className="relative pt-12 pb-32 lg:pt-20 lg:pb-48 overflow-hidden min-h-[85vh] flex items-center">
-        {/* Background Image & Overlay */}
-        <div className="absolute inset-0 z-0">
-          <img
-            src="https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&q=80"
-            alt="Security Professionals"
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-ees-navy/85 mix-blend-multiply"></div>
-          <div className="absolute inset-0 bg-gradient-to-r from-ees-navy/95 to-transparent"></div>
+      {/* ---------- HERO ---------- */}
+      <section className="relative overflow-hidden bg-navy pt-20 text-white lg:min-h-[min(92vh,820px)]">
+        <div className="mx-auto flex max-w-7xl px-5 sm:px-8 lg:min-h-[calc(min(92vh,820px)-5rem)] lg:items-center">
+          <Reveal className="relative z-10 py-14 sm:py-20 lg:w-[46%] lg:py-24 lg:pr-12">
+            <Kicker light>Moradabad · Gajraula · Amroha</Kicker>
+            <h1 className="mt-6 font-display text-[2.75rem] font-extrabold leading-[1.04] tracking-tight sm:text-6xl xl:text-7xl">
+              Security you can verify, <span className="text-gold">not just trust.</span>
+            </h1>
+            <p className="mt-6 max-w-md text-lg leading-relaxed text-white/70">
+              Trained and ex-military guards, housekeeping and event security for businesses across western Uttar Pradesh.
+            </p>
+            <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+              <ButtonLink to="/contact" variant="gold">Request a free quote</ButtonLink>
+              <ButtonLink to="/services" variant="outline-light">Our services</ButtonLink>
+            </div>
+          </Reveal>
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
+        <div className="relative h-[62vw] max-h-[520px] min-h-[300px] lg:absolute lg:inset-y-0 lg:right-0 lg:top-20 lg:h-auto lg:max-h-none lg:w-[52%]">
+          <img
+            src="/hero.jpg"
+            srcSet="/hero-sm.jpg 1000w, /hero.jpg 2000w"
+            sizes="(min-width: 1024px) 52vw, 100vw"
+            alt="An Eagle Eye guard scanning a QR checkpoint during a night patrol"
+            fetchPriority="high"
+            className="h-full w-full object-cover object-[72%_center]"
+          />
+          {/* Blend the photo into the background */}
+          <div className="absolute inset-0 bg-[linear-gradient(to_bottom,var(--color-navy),transparent_22%)] lg:bg-[linear-gradient(to_right,var(--color-navy),transparent_28%)]" aria-hidden="true" />
+        </div>
+      </section>
 
-            {/* Left Column: Written Content */}
-            <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-ees-red/10 border border-ees-red/20 text-ees-red mb-6 animate-fade-in-up">
-                <Shield className="h-4 w-4" />
-                <span className="text-sm font-semibold tracking-wide">ZERO-COMPROMISE SECURITY</span>
-              </div>
-              <h1 className="text-4xl md:text-5xl lg:text-7xl font-extrabold text-white leading-tight mb-6">
-                Securing Moradabad’s <br /><span className="text-ees-red">Top Businesses</span> & Assets.
-              </h1>
-              <p className="text-lg md:text-xl text-gray-300 mb-10 max-w-2xl leading-relaxed">
-                Professional Security, Investigation, & Integrated Housekeeping Services for Industrial, Commercial, and Residential sectors.
-              </p>
-              <div className="flex flex-col sm:flex-row gap-4">
-                <Link to="/contact" className="bg-ees-red hover:bg-red-700 text-white px-8 py-4 rounded-md font-bold text-lg transition-all transform hover:scale-105 shadow-[0_0_20px_rgba(220,38,38,0.4)] flex items-center justify-center gap-2 group">
-                  Hire Security Now
-                  <ChevronRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
-                </Link>
-                <Link to="/services" className="bg-transparent border-2 border-white text-white hover:bg-white hover:text-ees-navy px-8 py-4 rounded-md font-bold text-lg transition-colors flex items-center justify-center">
-                  Explore Services
-                </Link>
-              </div>
-            </div>
-
-            {/* Right Column: Animated Logo / Image Placeholder */}
-            <div className="hidden lg:flex justify-center items-center relative">
-              {/* Glowing Background Blur */}
-              <div className="absolute inset-0 bg-ees-red/20 blur-[100px] rounded-full"></div>
-
-              {/* Premium Animated SVG Container */}
-              <div className="relative bg-white/5 p-16 rounded-full border border-white/10 backdrop-blur-sm shadow-2xl">
-                {/* Center Icon (Logo) */}
-                <div className="relative z-10 w-48 h-48 flex items-center justify-center bg-white/90 rounded-full p-4 shadow-[0_0_30px_rgba(255,255,255,0.4)]">
-                  <img src="/logo.png" alt="Eagle Eye Security Services Logo" className="w-full h-auto object-contain" />
-                </div>
-
-                {/* Rotating Rings */}
-                <div className="absolute inset-0 border-4 border-white/5 rounded-full border-t-ees-gold animate-spin" style={{ animationDuration: '8s' }}></div>
-                <div className="absolute inset-[-24px] border-2 border-dashed border-white/20 rounded-full animate-spin" style={{ animationDuration: '24s', animationDirection: 'reverse' }}></div>
-              </div>
-            </div>
-
+      {/* ---------- CLIENTS ---------- */}
+      <section className="border-t border-white/10 bg-navy-2 py-9" aria-labelledby="clients-title">
+        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-5 sm:px-8 lg:flex-row lg:items-center">
+          <h2 id="clients-title" className="shrink-0 text-xs font-semibold uppercase tracking-[0.2em] text-gold lg:w-52">
+            Trusted by leading organisations
+          </h2>
+          <div className="flex overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+            {[0, 1].map(i => (
+              <ul key={i} aria-hidden={i === 1} className="animate-marquee flex shrink-0 items-center gap-12 pr-12">
+                {[...CLIENTS, ...CLIENTS].map((client, j) => (
+                  <li key={j} className="whitespace-nowrap font-display text-lg font-bold text-white/55">{client}</li>
+                ))}
+              </ul>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Infinite Marquee Client Banner */}
-      <div className="bg-ees-gold border-y border-gray-200 pt-8 pb-6 overflow-hidden flex flex-col items-center shadow-inner relative">
-        <h3 className="text-gray-500 uppercase tracking-[0.2em] text-sm font-semibold mb-6 z-20">
-          Trusted By Moradabad's Leading Organizations
-        </h3>
-
-        {/* Fading gradients at the edges for a smoother effect */}
-        <div className="absolute top-0 left-0 h-full w-24 bg-gradient-to-r from-ees-gold to-transparent z-10 pointer-events-none mt-14"></div>
-        <div className="absolute top-0 right-0 h-full w-24 bg-gradient-to-l from-ees-gold to-transparent z-10 pointer-events-none mt-14"></div>
-
-        <div className="flex whitespace-nowrap animate-marquee w-full">
-          {/* We duplicate the array to ensure smooth infinite looping */}
-          {[...Array(2)].map((_, i) => (
-            <div key={i} className="flex items-center space-x-16 mx-8">
-              {[
-                "Moradabad Airport",
-                "G.K. Hospital",
-                "Tata Motors CNG",
-                "SDM Inter College",
-                "Jungle Safari Water Park",
-                "Eastwood International Export"
-              ].map((client, index) => (
-                <div key={index} className="text-ees-navy font-bold text-xl uppercase tracking-widest opacity-70 hover:opacity-100 transition-opacity flex items-center">
-                  <span className="mr-3 text-ees-red text-2xl">•</span> {client}
-                </div>
-              ))}
+      {/* ---------- TECHNOLOGY ---------- */}
+      <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28">
+        <div className="grid gap-14 lg:grid-cols-12 lg:items-center">
+          <Reveal className="lg:col-span-6">
+            <div className="relative">
+              <img src="/geo-fence.jpg" alt="An Eagle Eye guard clocking in on the company app inside the site geo-fence" className="aspect-[4/3] w-full rounded-lg object-cover" />
+              <div className="absolute -bottom-6 left-6 right-6 flex items-center gap-4 rounded-md border border-line bg-white p-4 shadow-lg sm:left-auto sm:w-72">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ok/10 text-ok">
+                  <Check className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <span>
+                  <span className="block text-sm font-semibold text-navy">Shift started</span>
+                  <span className="block text-xs text-mute">Selfie and GPS location verified</span>
+                </span>
+              </div>
             </div>
+          </Reveal>
+          <div className="lg:col-span-6 lg:pl-6">
+            <SectionHeading
+              kicker="Our technology"
+              title="Every guard, every patrol, on record."
+              intro="Most agencies ask you to take their word for it. Every Eagle Eye deployment runs on our own platform, so you can check for yourself."
+            />
+            <ul className="mt-10 divide-y divide-line border-y border-line">
+              {FEATURES.map((f, i) => (
+                <Reveal as="li" key={f.title} delay={i * 60} className="flex gap-5 py-6">
+                  <f.icon className="mt-1 h-6 w-6 shrink-0 text-bronze" aria-hidden="true" />
+                  <div>
+                    <h3 className="font-display text-lg font-bold text-navy">{f.title}</h3>
+                    <p className="mt-1.5 leading-relaxed text-mute">{f.text}</p>
+                  </div>
+                </Reveal>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- FACTS ---------- */}
+      <section className="bg-navy text-white">
+        <dl className="mx-auto grid max-w-7xl grid-cols-2 px-5 sm:px-8 lg:grid-cols-4">
+          {FACTS.map((f, i) => (
+            <Reveal key={f.label} delay={i * 60} className="flex flex-col-reverse border-white/15 py-10 pr-4 max-lg:[&:nth-child(-n+2)]:border-b sm:py-14 lg:border-l lg:pl-8 lg:first:border-l-0 lg:first:pl-0">
+              <dt className="mt-2 text-sm leading-snug text-white/65">{f.label}</dt>
+              <dd className="font-display text-4xl font-extrabold tracking-tight text-gold sm:text-5xl">{f.value}</dd>
+            </Reveal>
+          ))}
+        </dl>
+      </section>
+
+      {/* ---------- SERVICES ---------- */}
+      <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28">
+        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+          <SectionHeading kicker="Services" title="One accountable partner for your whole site." />
+          <Reveal><ButtonLink to="/services" variant="outline">All services</ButtonLink></Reveal>
+        </div>
+        <div className="mt-12 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+          {SERVICES.map((s, i) => (
+            <Reveal key={s.id} delay={i * 70}>
+              <Link to={`/services#${s.id}`} className="group block">
+                <div className="overflow-hidden rounded-lg">
+                  <img src={s.image} alt="" className="aspect-[4/3] w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
+                </div>
+                <p className="mt-5 text-xs font-semibold tabular-nums text-bronze">0{i + 1}</p>
+                <h3 className="mt-1 font-display text-xl font-bold text-navy">{s.title}</h3>
+                <p className="mt-2 leading-relaxed text-mute">{s.text}</p>
+                <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-navy">
+                  Learn more <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </span>
+              </Link>
+            </Reveal>
           ))}
         </div>
-      </div>
+      </section>
 
-      {/* Quick Services Overview */}
-      <section className="py-20 bg-ees-light">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-ees-navy mb-4">Core Expertise</h2>
-            <div className="w-16 h-1.5 bg-ees-red mx-auto mb-6"></div>
-          </div>
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <Link to="/services#guarding-services" className="group bg-white p-8 rounded-xl shadow-sm hover:shadow-xl border border-gray-100 hover:border-ees-red/20 flex flex-col items-center text-center hover:-translate-y-2 transition-all duration-300 cursor-pointer">
-              <div className="w-20 h-20 rounded-full bg-ees-red/5 flex items-center justify-center mb-6 group-hover:bg-ees-red transition-colors duration-300 shrink-0">
-                <Shield className="h-10 w-10 text-ees-red group-hover:text-white transition-colors duration-300" />
-              </div>
-              <h3 className="text-xl font-bold text-ees-navy group-hover:text-ees-red transition-colors duration-300 mb-3">Guarding Services</h3>
-              <p className="text-gray-600 text-sm leading-relaxed">
-                Highly trained ex-military and professional guards providing uncompromising safety for commercial, industrial, and residential sectors.
-              </p>
-            </Link>
-            <Link to="/services#housekeeping-ifm" className="group bg-white p-8 rounded-xl shadow-sm hover:shadow-xl border border-gray-100 hover:border-ees-red/20 flex flex-col items-center text-center hover:-translate-y-2 transition-all duration-300 cursor-pointer">
-              <div className="w-20 h-20 rounded-full bg-ees-red/5 flex items-center justify-center mb-6 group-hover:bg-ees-red transition-colors duration-300 shrink-0">
-                <Sparkles className="h-10 w-10 text-ees-red group-hover:text-white transition-colors duration-300" />
-              </div>
-              <h3 className="text-xl font-bold text-ees-navy group-hover:text-ees-red transition-colors duration-300 mb-3">Housekeeping & IFM</h3>
-              <p className="text-gray-600 text-sm leading-relaxed">
-                Comprehensive facility management ensuring your premises remain immaculate, well-maintained, and perfectly operational 24/7.
-              </p>
-            </Link>
-            <Link to="/services#bouncers-event-security" className="group bg-white p-8 rounded-xl shadow-sm hover:shadow-xl border border-gray-100 hover:border-ees-red/20 flex flex-col items-center text-center hover:-translate-y-2 transition-all duration-300 cursor-pointer">
-              <div className="w-20 h-20 rounded-full bg-ees-red/5 flex items-center justify-center mb-6 group-hover:bg-ees-red transition-colors duration-300 shrink-0">
-                <UserCheck className="h-10 w-10 text-ees-red group-hover:text-white transition-colors duration-300" />
-              </div>
-              <h3 className="text-xl font-bold text-ees-navy group-hover:text-ees-red transition-colors duration-300 mb-3">Bouncers & Event Security</h3>
-              <p className="text-gray-600 text-sm leading-relaxed">
-                Specialized crowd control and VIP protection ensuring seamless, incident-free management for high-profile events and concerts.
-              </p>
-            </Link>
-            <Link to="/services#investigation" className="group bg-white p-8 rounded-xl shadow-sm hover:shadow-xl border border-gray-100 hover:border-ees-red/20 flex flex-col items-center text-center hover:-translate-y-2 transition-all duration-300 cursor-pointer">
-              <div className="w-20 h-20 rounded-full bg-ees-red/5 flex items-center justify-center mb-6 group-hover:bg-ees-red transition-colors duration-300 shrink-0">
-                <Search className="h-10 w-10 text-ees-red group-hover:text-white transition-colors duration-300" />
-              </div>
-              <h3 className="text-xl font-bold text-ees-navy group-hover:text-ees-red transition-colors duration-300 mb-3">Investigation</h3>
-              <p className="text-gray-600 text-sm leading-relaxed">
-                Discreet corporate screening, background checks, and private investigation services to completely protect your business interests.
-              </p>
-            </Link>
-          </div>
-          <div className="text-center mt-10">
-            <Link to="/services" className="text-ees-red font-semibold hover:underline inline-flex items-center gap-1">
-              View all services <ChevronRight className="h-4 w-4" />
-            </Link>
-          </div>
+      {/* ---------- PROCESS ---------- */}
+      <section className="bg-navy-2 text-white">
+        <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28">
+          <SectionHeading
+            light
+            kicker="How we work"
+            title="From the first visit to full visibility."
+            intro="A clear process, so you always know what is happening on your premises."
+          />
+          <ol className="mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+            {PROCESS.map((p, i) => (
+              <Reveal as="li" key={p.title} delay={i * 70} className="border-t-2 border-gold pt-6">
+                <span className="font-display text-sm font-bold tabular-nums text-gold">Step 0{i + 1}</span>
+                <h3 className="mt-3 font-display text-xl font-bold">{p.title}</h3>
+                <p className="mt-2 leading-relaxed text-white/65">{p.text}</p>
+              </Reveal>
+            ))}
+          </ol>
         </div>
       </section>
 
-      {/* The Eagle Eye Advantage (USPs) */}
-      <section className="py-20 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold text-ees-navy mb-4">The Eagle Eye Advantage</h2>
-            <div className="w-20 h-1.5 bg-ees-red mx-auto mb-6"></div>
-            <p className="text-gray-600 max-w-2xl mx-auto text-lg">
-              What sets us apart as Moradabad's premium security and facility management provider.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-10">
-            {/* USP 1 */}
-            <div className="group flex flex-col bg-ees-light rounded-2xl border border-gray-100 hover:shadow-xl hover:-translate-y-2 hover:border-ees-red/20 transition-all duration-300 overflow-hidden cursor-pointer">
-              <div className="w-full h-64 overflow-hidden relative">
-                <img src="/qr-patrol.jpg" alt="Smart QR Patrols" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
-              </div>
-              <div className="p-8 flex flex-col sm:flex-row gap-6 items-start">
-                <div className="bg-white p-4 rounded-full text-ees-red shadow-sm shrink-0 group-hover:bg-ees-red group-hover:text-white transition-colors duration-300 -mt-16 relative z-10 border-4 border-ees-light">
-                  <QrCode className="h-8 w-8" />
-                </div>
-                <div>
-                  <h3 className="text-xl font-bold text-ees-navy mb-3 group-hover:text-ees-red transition-colors duration-300">No More Blind Spots: Smart QR Patrols</h3>
-                  <p className="text-gray-600 leading-relaxed">
-                    Say goodbye to traditional paper registers and sleeping on the job. Eagle Eye deploys strategic QR checkpoints across your premises. Our guards must physically scan these points during their night and day patrols. As a client, you receive automated digital logs proving your property was actively monitored every single hour.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* USP 2 */}
-            <div className="group flex flex-col bg-ees-light rounded-2xl border border-gray-100 hover:shadow-xl hover:-translate-y-2 hover:border-ees-red/20 transition-all duration-300 overflow-hidden cursor-pointer">
-              <div className="w-full h-64 overflow-hidden relative">
-                <img src="/geo-fence.jpg" alt="Live Geo-Fenced Attendance" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
-              </div>
-              <div className="p-8 flex flex-col sm:flex-row gap-6 items-start">
-                <div className="bg-white p-4 rounded-full text-ees-red shadow-sm shrink-0 group-hover:bg-ees-red group-hover:text-white transition-colors duration-300 -mt-16 relative z-10 border-4 border-ees-light">
-                  <MapPin className="h-8 w-8" />
-                </div>
-                <div>
-                  <h3 className="text-xl font-bold text-ees-navy mb-3 group-hover:text-ees-red transition-colors duration-300">Verified Deployments: Live Geo-Fenced Attendance</h3>
-                  <p className="text-gray-600 leading-relaxed">
-                    We bring absolute transparency to manpower deployment. Our personnel log their shifts using GPS-fenced biometric apps and uniform selfies. You get exactly what you pay for—on-time, fully uniformed professionals, verified in real-time by our central Moradabad command desk.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
       <TestimonialsCarousel />
-
-
-      {/* Quick Testimonial */}
-
+      <CtaBand />
     </>
   );
 };
