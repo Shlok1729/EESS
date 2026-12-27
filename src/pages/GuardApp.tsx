@@ -205,7 +205,7 @@ function GuardHome({ guard, site, onSiteUpdate, onChangeSite, onLogout }: GuardH
             supabase.from('attendance_logs').select('id, status, clock_in_time, clock_out_time, selfie_url')
                 .eq('guard_id', guard.id).eq('site_id', site.id)
                 .order('clock_in_time', { ascending: false }).limit(1),
-            supabase.from('attendance_logs').select('*', { count: 'exact', head: true })
+            supabase.from('attendance_logs').select('id', { count: 'exact', head: true })
                 .eq('guard_id', guard.id).eq('site_id', site.id)
                 .in('status', ['clocked_out', 'auto_clocked_out']),
             supabase.from('checkpoint_assignments').select('checkpoint_id, checkpoints!inner(site_id)')
