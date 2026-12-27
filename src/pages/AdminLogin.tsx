@@ -1,89 +1,70 @@
-import { useState, useEffect } from 'react';
-import { supabase } from '../lib/supabase';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Shield, Lock, Mail, Loader2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import { Kicker } from '../components/site/ui';
 
 export default function AdminLogin() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const navigate = useNavigate();
 
-    // Check if already logged in
     useEffect(() => {
         supabase.auth.getSession().then(({ data: { session } }) => {
-            if (session) navigate('/admin');
+            if (session) navigate('/admin', { replace: true });
         });
     }, [navigate]);
 
-    const handleLogin = async (e: React.FormEvent) => {
+    const handleLogin = async (e: FormEvent) => {
         e.preventDefault();
         setLoading(true);
         setError('');
-
-        const { error } = await supabase.auth.signInWithPassword({
-            email,
-            password,
-        });
-
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) {
-            setError('Invalid email or password. Access Denied.');
+            setError(error.message.toLowerCase().includes('fetch') ? 'Could not connect. Check your internet and try again.' : 'That email and password do not match.');
             setLoading(false);
-        } else {
-            navigate('/admin');
+            return;
         }
+        navigate('/admin', { replace: true });
     };
 
     return (
-        <div className="min-h-screen bg-gray-900 flex flex-col items-center justify-center p-4">
-            <div className="w-full max-w-md bg-gray-800 rounded-3xl overflow-hidden shadow-2xl border border-gray-700 animate-fade-in-up">
+        <section className="relative overflow-hidden bg-navy pt-20 text-white">
+            <div className="absolute -right-40 top-10 h-[420px] w-[420px] rounded-full bg-gold/10 blur-[120px]" aria-hidden="true" />
+            <div className="relative mx-auto flex min-h-[calc(100svh-5rem)] max-w-md flex-col justify-center px-5 py-14">
+                <Kicker light>Staff only</Kicker>
+                <h1 className="mt-5 font-display text-4xl font-bold leading-tight tracking-tight">Admin <span className="text-gold">sign in</span></h1>
+                <p className="mt-3 text-white/65">Sites, guards, patrols, billing and reports.</p>
 
-                <div className="bg-ees-navy p-8 text-center border-b border-gray-700 flex flex-col items-center">
-                    <div className="bg-gray-800 p-4 rounded-full border-2 border-gray-600 mb-4">
-                        <Shield className="h-12 w-12 text-ees-red" />
-                    </div>
-                    <h1 className="text-2xl font-extrabold text-white tracking-widest">EAGLE EYE</h1>
-                    <p className="text-ees-red text-sm font-bold tracking-widest uppercase mt-1">Command Center</p>
-                </div>
+                <form onSubmit={handleLogin} className="mt-8 rounded-xl bg-paper p-6 text-ink shadow-2xl shadow-black/30 sm:p-8">
+                    {error && <p role="alert" className="mb-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</p>}
 
-                <form onSubmit={handleLogin} className="p-8 space-y-6">
-                    {error && <p className="bg-red-900/30 text-red-400 text-sm p-3 rounded-lg border border-red-800 text-center font-semibold">{error}</p>}
-
-                    <div>
-                        <label className="block text-sm font-bold text-gray-400 mb-2 uppercase tracking-wider">Admin Email</label>
-                        <div className="relative">
-                            <Mail className="absolute left-3 top-3 h-5 w-5 text-gray-500" />
-                            <input
-                                type="email" required
-                                className="w-full bg-gray-900 border border-gray-700 text-white rounded-xl pl-10 pr-4 py-3 outline-none focus:border-ees-red transition"
-                                placeholder="director@eagleeye.in"
-                                value={email} onChange={e => setEmail(e.target.value)}
-                            />
-                        </div>
+                    <label className="block text-sm font-semibold text-navy" htmlFor="admin-email">Email</label>
+                    <div className="relative mt-2">
+                        <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-mute" aria-hidden="true" />
+                        <input id="admin-email" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)}
+                            className="h-12 w-full rounded-md border border-line bg-white pl-11 pr-4 text-[15px] outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/10" />
                     </div>
 
-                    <div>
-                        <label className="block text-sm font-bold text-gray-400 mb-2 uppercase tracking-wider">Passcode</label>
-                        <div className="relative">
-                            <Lock className="absolute left-3 top-3 h-5 w-5 text-gray-500" />
-                            <input
-                                type="password" required
-                                className="w-full bg-gray-900 border border-gray-700 text-white rounded-xl pl-10 pr-4 py-3 outline-none focus:border-ees-red transition"
-                                placeholder="••••••••"
-                                value={password} onChange={e => setPassword(e.target.value)}
-                            />
-                        </div>
+                    <label className="mt-5 block text-sm font-semibold text-navy" htmlFor="admin-password">Password</label>
+                    <div className="relative mt-2">
+                        <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-mute" aria-hidden="true" />
+                        <input id="admin-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)}
+                            className="h-12 w-full rounded-md border border-line bg-white pl-11 pr-12 text-[15px] outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/10" />
+                        <button type="button" onClick={() => setShowPassword(v => !v)} aria-label={showPassword ? 'Hide password' : 'Show password'}
+                            className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded text-mute hover:text-navy">
+                            {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
+                        </button>
                     </div>
 
-                    <button
-                        type="submit" disabled={loading}
-                        className="w-full bg-ees-red hover:bg-red-700 text-white font-bold py-4 rounded-xl transition shadow-lg flex items-center justify-center gap-2 mt-4"
-                    >
-                        {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : 'AUTHORIZE ACCESS'}
+                    <button type="submit" disabled={loading} className="mt-8 flex h-12 w-full items-center justify-center gap-2 rounded-md bg-navy text-[15px] font-semibold text-white transition-colors hover:bg-navy-2 disabled:opacity-70">
+                        {loading ? <Loader2 className="h-5 w-5 animate-spin" aria-label="Signing in" /> : <><ShieldCheck className="h-[18px] w-[18px]" aria-hidden="true" /> Sign in</>}
                     </button>
                 </form>
             </div>
-        </div>
+        </section>
     );
 }
