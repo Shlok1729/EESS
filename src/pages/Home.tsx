@@ -77,8 +77,8 @@ const Home = () => {
           <div className="flex overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
             {[0, 1].map(i => (
               <ul key={i} aria-hidden={i === 1} className="animate-marquee flex shrink-0 items-center gap-12 pr-12">
-                {[...CLIENTS, ...CLIENTS].map((client, j) => (
-                  <li key={j} className="whitespace-nowrap font-display text-lg font-bold text-white/55">{client}</li>
+                {CLIENTS.map(client => (
+                  <li key={client.name} className="whitespace-nowrap font-display text-lg font-bold text-white/55">{client.name}</li>
                 ))}
               </ul>
             ))}

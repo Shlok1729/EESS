@@ -58,12 +58,12 @@ const images: Photo[] = [
     alt: 'Eagle Eye security guard on duty at SDM School campus',
   }),
   cloud('v1782736118/72f8fdc1-c4cf-41e0-9519-6892a5441e66.png', {
-    service: 'Housekeeping & IFM', title: 'Housekeeping staff', site: 'Adam School Rampur',
+    service: 'Housekeeping & IFM', title: 'Housekeeping staff', site: 'Adam School, Rampur',
     alt: 'Eagle Eye housekeeping and facility management staff at Adam School, Rampur',
   }),
   cloud('v1782735284/e741d607-37bf-4a2c-98ff-b2715576d99e.png', {
-    service: 'Event security', title: 'Crowd control team', site: 'Sunburn Festival',
-    alt: 'Eagle Eye event security and crowd control team at Sunburn Festival',
+    service: 'Event security', title: 'Crowd control team',
+    alt: 'Eagle Eye event security and crowd control team in uniform',
   }),
   cloud('v1783020626/2025-05-15_jzw8qj.png', {
     service: 'Bouncers & PSO', title: 'Executive protection', site: 'RR International',

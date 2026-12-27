@@ -18,10 +18,26 @@ const About = () => {
       />
 
       <section className="mx-auto grid max-w-7xl items-center gap-14 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-12">
-        <Reveal className="lg:col-span-6">
-          <img src="https://res.cloudinary.com/dhqqj1ehx/image/upload/v1782735085/02168ad0-f6ee-4f67-ae6f-4140d81d49ca.png" alt="Eagle Eye guards on duty at the Tata Motors plant" className="aspect-[4/3] w-full rounded-lg object-cover" />
+        <Reveal className="lg:col-span-5">
+          <figure className="relative mx-auto max-w-md overflow-hidden rounded-lg bg-navy lg:max-w-none">
+            <img
+              src="/director-sunil-kumar-gupta.webp"
+              srcSet="/director-sunil-kumar-gupta-600.webp 600w, /director-sunil-kumar-gupta.webp 890w"
+              sizes="(min-width: 1024px) 40vw, (min-width: 640px) 28rem, 100vw"
+              width={890}
+              height={1114}
+              alt="Sunil Kumar Gupta, Director of Eagle Eye Security Services, Moradabad"
+              loading="lazy"
+              className="aspect-[4/5] w-full object-cover object-left-top"
+            />
+            <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy via-navy/85 to-transparent px-6 pb-6 pt-16 text-white sm:px-8 sm:pb-8">
+              <span className="block text-xs font-semibold uppercase tracking-[0.18em] text-gold">Director</span>
+              <span className="mt-2 block font-display text-2xl font-bold">Sunil Kumar Gupta</span>
+              <span className="mt-1 block text-sm text-white/70">Eagle Eye Security Services</span>
+            </figcaption>
+          </figure>
         </Reveal>
-        <div className="lg:col-span-6 lg:pl-6">
+        <div className="lg:col-span-7 lg:pl-10">
           <SectionHeading
             kicker="Leadership"
             title="Led by Director Sunil Kumar Gupta."
