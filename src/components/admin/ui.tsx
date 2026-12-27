@@ -89,7 +89,7 @@ const TONES = {
 
 export function Badge({ tone = 'neutral', children, dot }: { tone?: keyof typeof TONES; children: ReactNode; dot?: boolean }) {
     return (
-        <span className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${TONES[tone]}`}>
+        <span className={`inline-flex max-w-full shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${TONES[tone]}`}>
             {dot && <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />}
             {children}
         </span>

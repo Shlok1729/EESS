@@ -53,9 +53,9 @@ export default function SitesTab({ sites, guards, selectedId, onSelect, onSitesC
                                 <button onClick={() => onSelect(site.id)} className={`relative block w-full px-5 py-3.5 text-left transition-colors ${active ? 'bg-paper' : 'hover:bg-paper/60'}`}>
                                     {active && <span className="absolute inset-y-0 left-0 w-0.5 bg-gold" aria-hidden="true" />}
                                     <span className="block truncate font-semibold text-navy">{site.name}</span>
-                                    <span className="mt-1 flex items-center gap-2 text-xs text-mute">
+                                    <span className="mt-1 flex min-w-0 items-center gap-2 text-xs text-mute">
                                         <Badge tone="info">{site.shift_mode || 12}-hour</Badge>
-                                        <span className="truncate">{site.address || 'No address'}</span>
+                                        <span className="min-w-0 truncate">{site.address || 'No address'}</span>
                                     </span>
                                 </button>
                             </li>
@@ -70,8 +70,8 @@ export default function SitesTab({ sites, guards, selectedId, onSelect, onSitesC
         <>
             {!selected && <PageHeader kicker="Operations" title="Sites" subtitle="Locations, teams, shifts and patrol checkpoints." />}
 
-            <div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
-                <div className={selected ? 'hidden lg:block' : ''}>{list}</div>
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
+                <div className={`min-w-0 ${selected ? 'hidden lg:block' : ''}`}>{list}</div>
                 {selected ? (
                     <SiteDetail key={selected.id} site={selected} guards={guards} onBack={() => onSelect(null)} onEdit={() => setForm(selected)} notify={notify} />
                 ) : (
@@ -339,13 +339,13 @@ function SiteDetail({ site, guards, onBack, onEdit, notify }: { site: Site; guar
                 <button onClick={onBack} className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-bronze hover:text-navy lg:hidden">
                     <ArrowLeft className="h-4 w-4" aria-hidden="true" /> All sites
                 </button>
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-bronze">Site</p>
                         <h1 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-navy sm:text-3xl">{site.name}</h1>
                         {site.address && <p className="mt-1.5 flex items-start gap-1.5 text-sm text-mute"><MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> {site.address}</p>}
                     </div>
-                    <Button variant="outline" size="sm" icon={Pencil} onClick={onEdit}>Edit site</Button>
+                    <Button variant="outline" size="sm" icon={Pencil} onClick={onEdit} aria-label="Edit site"><span className="sm:hidden">Edit</span><span className="hidden sm:inline">Edit site</span></Button>
                 </div>
                 <div className="mt-4 flex flex-wrap gap-2">
                     <Badge tone="info">{site.shift_mode || 12}-hour shifts</Badge>
@@ -355,7 +355,7 @@ function SiteDetail({ site, guards, onBack, onEdit, notify }: { site: Site; guar
                     ) : (
                         <Badge tone="warn">No location set: guards cannot clock in</Badge>
                     )}
-                    {site.client_email ? <Badge tone="gold"><Mail className="h-3 w-3" aria-hidden="true" /> {site.client_email}</Badge> : <Badge>No client login</Badge>}
+                    {site.client_email ? <Badge tone="gold"><Mail className="h-3 w-3 shrink-0" aria-hidden="true" /> <span className="truncate">{site.client_email}</span></Badge> : <Badge>No client login</Badge>}
                 </div>
             </div>
 
@@ -370,14 +370,16 @@ function SiteDetail({ site, guards, onBack, onEdit, notify }: { site: Site; guar
                             const idle = minutesSince(last?.scanned_at ?? g.clock_in_time ?? new Date().toISOString(), now);
                             const late = idle > interval;
                             return (
-                                <li key={g.id} className={`flex items-center gap-3 p-4 ${late ? 'bg-red-50' : 'bg-white'}`}>
+                                <li key={g.id} className={`flex items-start gap-3 p-4 ${late ? 'bg-red-50' : 'bg-white'}`}>
                                     <Avatar name={g.name} src={g.selfie} size={44} ring={late ? 'danger' : 'ok'} />
                                     <div className="min-w-0 flex-1">
                                         <p className="truncate font-semibold text-navy">{g.name}</p>
                                         <p className="truncate text-xs text-mute">{last ? `${cpName(last.checkpoint_id)} · ${timeAgo(last.scanned_at, now)}` : 'No scans yet this shift'}</p>
-                                        <p className="text-xs text-mute">In at {g.clock_in_time ? formatTime(g.clock_in_time) : '–'}</p>
+                                        <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                                            {late ? <Badge tone="danger">Overdue {formatDuration(idle * 60000)}</Badge> : <Badge tone="ok">On track</Badge>}
+                                            <span className="text-xs text-mute">In at {g.clock_in_time ? formatTime(g.clock_in_time) : '–'}</span>
+                                        </div>
                                     </div>
-                                    {late ? <Badge tone="danger">Overdue {formatDuration(idle * 60000)}</Badge> : <Badge tone="ok">On track</Badge>}
                                 </li>
                             );
                         })}
@@ -399,18 +401,21 @@ function SiteDetail({ site, guards, onBack, onEdit, notify }: { site: Site; guar
                             {team.map(g => {
                                 const qrCount = Object.values(cpGuards).filter(ids => ids.includes(g.id)).length;
                                 return (
-                                    <li key={g.id} className="flex items-center gap-3 px-5 py-3.5">
+                                    <li key={g.id} className="flex items-center gap-3 px-4 py-3.5 sm:px-5">
                                         <Avatar name={g.name} src={g.selfie} ring={g.on_duty ? 'ok' : undefined} />
                                         <div className="min-w-0 flex-1">
                                             <p className="truncate font-semibold text-navy">{g.name}</p>
-                                            <p className="flex flex-wrap items-center gap-x-3 text-xs text-mute">
-                                                <span>{g.shift_slot} shift</span>
-                                                <span>{g.completed_shifts} {g.completed_shifts === 1 ? 'shift' : 'shifts'} done</span>
+                                            <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                                                {g.on_duty ? <Badge tone="ok" dot>On duty</Badge> : <Badge>Off duty</Badge>}
+                                                <span className="text-xs font-medium text-ink">{g.shift_slot} shift</span>
+                                            </div>
+                                            <p className="mt-1 text-xs text-mute">
+                                                {g.completed_shifts} {g.completed_shifts === 1 ? 'shift' : 'shifts'} done
+                                                <span aria-hidden="true"> · </span>
                                                 <span className={qrCount ? '' : 'text-red-700'}>{qrCount} {qrCount === 1 ? 'checkpoint' : 'checkpoints'}</span>
                                             </p>
                                         </div>
-                                        {g.on_duty ? <Badge tone="ok" dot>On duty</Badge> : <Badge>Off duty</Badge>}
-                                        {g.phone && <a href={`tel:${g.phone}`} aria-label={`Call ${g.name}`} className="flex h-9 w-9 items-center justify-center rounded-md border border-line text-navy hover:border-navy"><Phone className="h-4 w-4" /></a>}
+                                        {g.phone && <a href={`tel:${g.phone}`} aria-label={`Call ${g.name}`} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-line text-navy hover:border-navy"><Phone className="h-4 w-4" /></a>}
                                     </li>
                                 );
                             })}
@@ -422,7 +427,7 @@ function SiteDetail({ site, guards, onBack, onEdit, notify }: { site: Site; guar
                 <Card title={`Checkpoints (${checkpoints.length})`} meta="Print the QR codes and fix them at each point">
                     <form onSubmit={addCheckpoint} className="flex gap-2 border-b border-line p-4">
                         <label className="sr-only" htmlFor="new-checkpoint">New checkpoint name</label>
-                        <input id="new-checkpoint" value={newCheckpoint} onChange={e => setNewCheckpoint(e.target.value)} placeholder="e.g. Main gate, Parking, Back wall" className={`${inputClass} h-10`} />
+                        <input id="new-checkpoint" value={newCheckpoint} onChange={e => setNewCheckpoint(e.target.value)} placeholder="e.g. Back wall" className={`${inputClass} h-10`} />
                         <Button type="submit" size="sm" icon={Plus} className="h-10" disabled={!newCheckpoint.trim()}>Add</Button>
                     </form>
                     {checkpoints.length === 0 ? (
@@ -432,13 +437,18 @@ function SiteDetail({ site, guards, onBack, onEdit, notify }: { site: Site; guar
                             {checkpoints.map(cp => {
                                 const names = namesFor(cp.id);
                                 return (
-                                    <li key={cp.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                                    <li key={cp.id} className="flex flex-wrap items-center gap-x-3 gap-y-3 px-4 py-3.5 sm:flex-nowrap sm:px-5 sm:py-3">
                                         <span className="shrink-0 rounded border border-line bg-white p-1"><QRCodeSVG value={cp.id} size={40} /></span>
                                         <div className="min-w-0 flex-1">
                                             <p className="truncate font-semibold text-navy">{cp.name}</p>
                                             <p className={`truncate text-xs ${names.length ? 'text-mute' : 'text-red-700'}`}>{names.length ? names.join(', ') : 'No guards linked'}</p>
                                         </div>
-                                        <div className="flex shrink-0 gap-1.5">
+                                        <div className="grid w-full grid-cols-3 gap-2 sm:hidden">
+                                            <Button size="sm" variant="outline" icon={Link2} onClick={() => setLinkFor(cp)} aria-label={`Link guards to ${cp.name}`}>Guards</Button>
+                                            <Button size="sm" variant="outline" icon={Printer} onClick={() => printQRCode(cp.id, cp.name, names)} aria-label={`Print QR for ${cp.name}`}>Print</Button>
+                                            <Button size="sm" variant="outline" icon={Trash2} onClick={() => deleteCheckpoint(cp)} aria-label={`Delete ${cp.name}`} className="hover:border-red-400 hover:text-red-700">Delete</Button>
+                                        </div>
+                                        <div className="hidden shrink-0 gap-1.5 sm:flex">
                                             <IconButton icon={Link2} label={`Link guards to ${cp.name}`} onClick={() => setLinkFor(cp)} />
                                             <IconButton icon={Download} label={`Download QR for ${cp.name}`} onClick={() => downloadQRCode(cp.id, cp.name, names)} className="hidden sm:flex" />
                                             <IconButton icon={Printer} label={`Print QR for ${cp.name}`} onClick={() => printQRCode(cp.id, cp.name, names)} />
