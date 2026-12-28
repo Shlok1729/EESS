@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { applyPageMeta } from './lib/seo';
 import Layout from './components/Layout';
 import Home from './pages/Home';
 import About from './pages/About';
@@ -19,6 +21,9 @@ import AdminLogin from './pages/AdminLogin';
 
 const AppContent = () => {
   const location = useLocation();
+
+  // Title, description and canonical link for each page
+  useEffect(() => applyPageMeta(location.pathname), [location.pathname]);
 
   return (
     <>

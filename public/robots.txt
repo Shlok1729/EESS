@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /guard
+Disallow: /client
+
+Sitemap: https://www.eeyes.tech/sitemap.xml

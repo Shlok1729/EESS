@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
-import { Check } from 'lucide-react';
+import { Check, Plus } from 'lucide-react';
 import Reveal from '../components/site/Reveal';
-import { CtaBand, PageHero } from '../components/site/ui';
+import { CtaBand, PageHero, SectionHeading } from '../components/site/ui';
+import { Link, useLocation } from 'react-router-dom';
 
 const services = [
   {
@@ -36,6 +36,29 @@ const services = [
     description: 'Knowledge is the ultimate security. Whether you are dealing with internal theft or corporate espionage, or need thorough pre-employment vetting, our investigators work discreetly to protect your business.',
     features: ['Pre-employment vetting', 'Corporate espionage audits', 'Asset verification'],
     image: 'https://images.unsplash.com/photo-1550565118-3a14e8d0386f?auto=format&fit=crop&w=1200&q=80',
+  },
+];
+
+const FAQS = [
+  {
+    q: 'Which areas do you provide security guards in?',
+    a: 'We deploy guards and facility staff in Moradabad, Gajraula, Amroha, Rampur and Sambhal, and nearby areas of western Uttar Pradesh.',
+  },
+  {
+    q: 'What kind of sites do you guard?',
+    a: 'Factories and plants, hospitals, schools and colleges, hotels and banquet venues, showrooms, solar plants, residential campuses and events.',
+  },
+  {
+    q: 'How do I know the guards are really on duty?',
+    a: 'Each guard clocks in on our app with a live selfie, and only from inside your site boundary. Patrol rounds are proved by scanning QR codes fixed at checkpoints. You can see who is on duty and every scan, live, in your client portal.',
+  },
+  {
+    q: 'Do you provide housekeeping staff along with guards?',
+    a: 'Yes. Our housekeeping and facility management teams can work alongside our guards, so one agency looks after both the safety and the upkeep of your site.',
+  },
+  {
+    q: 'How do I get a quote?',
+    a: 'Call +91-8192005876 or send your details from the contact page. We reply on WhatsApp with a deployment plan and a free quote.',
   },
 ];
 
@@ -89,6 +112,33 @@ const Services = () => {
           </article>
         ))}
       </div>
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'FAQPage',
+          mainEntity: FAQS.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+        }) }}
+      />
+      <section aria-labelledby="faq" className="border-t border-line bg-white">
+        <div className="mx-auto grid max-w-7xl gap-10 px-5 py-20 sm:px-8 sm:py-24 lg:grid-cols-12">
+          <div className="lg:col-span-4">
+            <SectionHeading kicker="Questions" title={<span id="faq">Frequently asked questions</span>} intro={<>Anything else? <Link to="/contact" className="font-semibold text-bronze underline-offset-4 hover:underline">Ask us directly</Link>.</>} />
+          </div>
+          <div className="divide-y divide-line border-y border-line lg:col-span-8">
+            {FAQS.map(f => (
+              <details key={f.q} className="group">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 font-display text-lg font-semibold text-navy [&::-webkit-details-marker]:hidden">
+                  {f.q}
+                  <Plus className="h-5 w-5 shrink-0 text-bronze transition-transform group-open:rotate-45" aria-hidden="true" />
+                </summary>
+                <p className="-mt-1 pb-6 pr-10 leading-relaxed text-mute">{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
 
       <CtaBand />
     </>
