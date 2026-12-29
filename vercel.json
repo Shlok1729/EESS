@@ -1,4 +1,12 @@
 {
+    "redirects": [
+        {
+            "source": "/:path((?!google78dd2eae6c1c09fe\\.html$).*)",
+            "has": [{ "type": "host", "value": "(www\\.)?eeyes\\.tech" }],
+            "destination": "https://www.eagleeyesec.in/:path",
+            "permanent": true
+        }
+    ],
     "rewrites": [
         {
             "source": "/(.*)",
