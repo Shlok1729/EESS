@@ -4,4 +4,4 @@ Disallow: /admin
 Disallow: /guard
 Disallow: /client
 
-Sitemap: https://www.eeyes.tech/sitemap.xml
+Sitemap: https://www.eagleeyesec.in/sitemap.xml

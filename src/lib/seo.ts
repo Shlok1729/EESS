@@ -2,7 +2,7 @@
 // index.html carries the home page's tags, so search engines and link
 // previews that don't run JavaScript still get sensible defaults.
 
-export const SITE_URL = 'https://www.eeyes.tech';
+export const SITE_URL = 'https://www.eagleeyesec.in';
 
 export interface PageMeta {
     title: string;
